@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shipment Viewer — Business Central Link</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f4f5ef;
+      color: #1c2620;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 6px 24px rgba(18, 32, 24, 0.08);
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e5e8e3;
+    }
+    .top-bar h1 {
+      margin: 0;
+      font-size: 21px;
+    }
+    .top-bar p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #5b665f;
+    }
+    .badge {
+      background: #2b4c3b;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .lookup-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .lookup-form input {
+      flex: 1;
+      min-width: 220px;
+      padding: 11px 14px;
+      border: 1px solid #cbd5cf;
+      border-radius: 9px;
+      font-size: 15px;
+    }
+    .lookup-form button {
+      padding: 11px 20px;
+      background: #2b4c3b;
+      color: #ffffff;
+      border: none;
+      border-radius: 9px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lookup-form button:hover {
+      background: #213c2e;
+    }
+    .result-box {
+      background: #f8faf8;
+      border: 1px solid #dce5df;
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .result-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+    .result-desc {
+      font-size: 14px;
+      color: #4b5750;
+      margin: 0 0 14px;
+      line-height: 1.5;
+    }
+    .open-btn {
+      display: inline-block;
+      text-decoration: none;
+      background: #2b4c3b;
+      color: #ffffff;
+      padding: 11px 18px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .open-btn:hover {
+      background: #213c2e;
+    }
+    .url-preview {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #637068;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <div>
+        <h1>Posted Sales Shipment Lookup</h1>
+        <p>Opens the shipment directly in Dynamics 365 Business Central (Page 130)</p>
+      </div>
+      <span class="badge">BC WEB CLIENT</span>
+    </div>
+
+    <form id="lookupForm" class="lookup-form">
+      <input
+        id="shptNoInput"
+        type="text"
+        placeholder="Enter Shipment No. (e.g. SSHPT/26-27/000010)"
+        required
+      />
+      <button type="submit">Look up shipment</button>
+    </form>
+
+    <div id="resultBox" class="result-box" style="display: none;">
+      <div class="result-title" id="selectedShptLabel"></div>
+      <p class="result-desc">
+        Business Central login ke saath yeh link seedha is Posted Sales Shipment card ko open karega.
+      </p>
+      <a id="bcOpenLink" class="open-btn" href="#" target="_self">Open Shipment in Business Central →</a>
+      <div class="url-preview" id="urlPreview"></div>
+    </div>
+  </div>
+
+  <script>
+    const TENANT_ID = '5a8e11f9-d5b7-4c56-818f-7a74f2ad4b56';
+    const ENVIRONMENT = 'UAT_NTNBAWAL_20JAN26';
+    // Agar specific company set karni ho to yahan naam likhein (jaise 'NTN_Bawal'), warna '' chhod dein
+    const COMPANY_NAME = '';
+
+    const form = document.getElementById('lookupForm');
+    const input = document.getElementById('shptInput');
+    const resultBox = document.getElementById('resultBox');
+    const selectedShptLabel = document.getElementById('selectedShptLabel');
+    const bcOpenLink = document.getElementById('bcOpenLink');
+    const urlPreview = document.getElementById('urlPreview');
+
+    function buildBcShipmentUrl(shptNo) {
+      const cleanShpt = shptNo.trim().replace(/'/g, "''");
+      let url = `https://businesscentral.dynamics.com/${encodeURIComponent(TENANT_ID)}/${encodeURIComponent(ENVIRONMENT)}?`;
+      if (COMPANY_NAME.trim() !== '') {
+        url += `company=${encodeURIComponent(COMPANY_NAME.trim())}&`;
+      }
+      url += `page=130&filter=${encodeURIComponent(`'Sales Shipment Header'.'No.' IS '${cleanShpt}'`)}`;
+      return url;
+    }
+
+    function updateShipmentLink(shptNo, autoRedirect = false) {
+      const clean = (shptNo || '').trim();
+      if (!clean) return;
+
+      input.value = clean;
+      const targetUrl = buildBcShipmentUrl(clean);
+
+      selectedShptLabel.textContent = `Shipment No.: ${clean}`;
+      bcOpenLink.href = targetUrl;
+      urlPreview.textContent = targetUrl;
+      resultBox.style.display = 'block';
+
+      if (autoRedirect) {
+        window.location.href = targetUrl;
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      updateShipmentLink(input.value, true);
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const shptFromUrl = params.get('shptNo');
+    if (shptFromUrl) {
+      updateShipmentLink(shptFromUrl, false);
+    }
+  </script>
+</body>
+</html>
